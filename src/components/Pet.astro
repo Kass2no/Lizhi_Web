@@ -1,0 +1,173 @@
+---
+// ========== 桌面小宠物组件 ==========
+// 页面右下角的一个互动小猫咪
+// 会呼吸、摇尾巴、追鼠标、点击会跳、久了会睡觉
+---
+
+<div id="pet-container" class="pet-container">
+  <div id="pet" class="pet">
+    <svg viewBox="0 0 80 80" width="80" height="80" id="pet-svg">
+      <ellipse cx="40" cy="52" rx="16" ry="20" fill="#6366f1" class="body" />
+      <circle cx="40" cy="28" r="14" fill="#6366f1" class="head" />
+      <polygon points="30,20 26,8 36,16" fill="#6366f1" class="ear" />
+      <polygon points="32,18 29,12 35,16" fill="#f0abfc" class="ear-inner" />
+      <polygon points="50,20 54,8 44,16" fill="#6366f1" class="ear" />
+      <polygon points="48,18 51,12 45,16" fill="#f0abfc" class="ear-inner" />
+      <ellipse cx="34" cy="26" rx="2.5" ry="3" fill="#1e1b4b" class="eye" />
+      <ellipse cx="46" cy="26" rx="2.5" ry="3" fill="#1e1b4b" class="eye" />
+      <circle cx="35" cy="25" r="1" fill="white" class="eye-shine" />
+      <circle cx="47" cy="25" r="1" fill="white" class="eye-shine" />
+      <ellipse cx="40" cy="31" rx="2" ry="1.5" fill="#f472b6" />
+      <path d="M37 33 Q40 36 43 33" stroke="#1e1b4b" stroke-width="1" fill="none" />
+      <line x1="20" y1="28" x2="30" y2="30" stroke="#94a3b8" stroke-width="0.8" />
+      <line x1="20" y1="32" x2="30" y2="31" stroke="#94a3b8" stroke-width="0.8" />
+      <line x1="50" y1="30" x2="60" y2="28" stroke="#94a3b8" stroke-width="0.8" />
+      <line x1="50" y1="31" x2="60" y2="32" stroke="#94a3b8" stroke-width="0.8" />
+      <path d="M56 48 Q66 42 64 30" stroke="#6366f1" stroke-width="4" fill="none" stroke-linecap="round" class="tail" />
+      <ellipse cx="32" cy="68" rx="4" ry="3" fill="#6366f1" class="paw" />
+      <ellipse cx="48" cy="68" rx="4" ry="3" fill="#6366f1" class="paw" />
+    </svg>
+  </div>
+  <div id="pet-bubble" class="pet-bubble">喵~</div>
+  <div id="pet-status" class="pet-status">😊</div>
+</div>
+
+<script>
+(function() {
+  var pet = document.getElementById("pet");
+  var bubble = document.getElementById("pet-bubble");
+  var st = document.getElementById("pet-status");
+  var c = document.getElementById("pet-container");
+  if (!pet) return;
+
+  var state = "idle";
+  var it = null, st2 = null;
+  var isDrag = false, ox = 0, oy = 0;
+
+  var sx = localStorage.getItem("pet_x");
+  var sy = localStorage.getItem("pet_y");
+  if (sx !== null) c.style.right = sx + "px";
+  if (sy !== null) c.style.bottom = sy + "px";
+
+  var msgs = ["喵~", "你好!", "嘿嘿", "摸摸头~"];
+
+  function msg(t, d) {
+    bubble.textContent = t;
+    bubble.classList.add("show");
+    clearTimeout(bubble._t);
+    bubble._t = setTimeout(function() { bubble.classList.remove("show"); }, d || 2000);
+  }
+
+  function setState(s) {
+    if (state === s) return;
+    state = s;
+    pet.setAttribute("data-state", s);
+    c.setAttribute("data-state", s);
+  }
+
+  function doIdle() {
+    if (state === "sleep") return;
+    if (Math.random() < 0.3) msg(msgs[Math.floor(Math.random() * msgs.length)], 1500);
+    clearTimeout(it);
+    it = setTimeout(doIdle, 3000 + Math.random() * 4000);
+  }
+
+  function goSleep() {
+    setState("sleep");
+    st.textContent = "💤";
+    msg("zZZ...", 3000);
+  }
+
+  function resetSleep() {
+    clearTimeout(st2);
+    if (state === "sleep") { setState("idle"); st.textContent = "😊"; }
+    st2 = setTimeout(goSleep, 10000);
+  }
+
+  document.addEventListener("mousemove", function(e) {
+    if (isDrag) return;
+    var r = c.getBoundingClientRect();
+    var dx = e.clientX - (r.left + r.width/2);
+    var dy = e.clientY - (r.top + r.height/2);
+    var d = Math.sqrt(dx*dx + dy*dy);
+    if (d < 80 && state !== "sleep" && state !== "jump") {
+      setState("wave");
+      setTimeout(function() { if (state === "wave") setState("idle"); }, 800);
+    }
+  });
+
+  pet.addEventListener("click", function() {
+    if (isDrag) return;
+    setState("jump");
+    st.textContent = "🎉";
+    msg("😉", 1000);
+    pet.classList.add("jump");
+    setTimeout(function() {
+      pet.classList.remove("jump");
+      if (state === "jump") { setState("idle"); st.textContent = "😊"; }
+    }, 600);
+    resetSleep();
+  });
+
+  pet.addEventListener("mousedown", function(e) {
+    isDrag = true;
+    var r = c.getBoundingClientRect();
+    ox = e.clientX - r.left;
+    oy = e.clientY - r.top;
+    c.style.right = "auto";
+    c.style.bottom = "auto";
+    c.style.left = r.left + "px";
+    c.style.top = r.top + "px";
+    pet.classList.add("dragging");
+    e.preventDefault();
+  });
+
+  document.addEventListener("mousemove", function(e) {
+    if (!isDrag) return;
+    c.style.left = (e.clientX - ox) + "px";
+    c.style.top = (e.clientY - oy) + "px";
+    localStorage.setItem("pet_x", (window.innerWidth - e.clientX + ox));
+    localStorage.setItem("pet_y", (window.innerHeight - e.clientY + oy));
+  });
+
+  document.addEventListener("mouseup", function() {
+    if (isDrag) { isDrag = false; pet.classList.remove("dragging"); resetSleep(); }
+  });
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "p" || e.key === "P") {
+      msg("喂我!", 1500);
+      pet.classList.add("happy");
+      setTimeout(function() { pet.classList.remove("happy"); }, 1000);
+      resetSleep();
+    }
+  });
+
+  clearTimeout(it);
+  it = setTimeout(doIdle, 3000);
+  resetSleep();
+  st.textContent = "😊";
+})();
+</script>
+
+<style>
+.pet-container { position: fixed; right: 20px; bottom: 20px; z-index: 999; cursor: pointer; user-select: none; pointer-events: none; }
+.pet-container * { pointer-events: auto; }
+.pet { filter: drop-shadow(0 4px 12px rgba(99,102,241,0.25)); transition: transform 0.3s ease; }
+.pet.jump { animation: jump 0.6s ease; }
+@keyframes jump { 0%{transform:translateY(0)} 30%{transform:translateY(-40px) scale(0.95)} 60%{transform:translateY(-50px) rotate(10deg)} 100%{transform:translateY(0)} }
+.pet.happy { animation: shake 0.5s ease; }
+@keyframes shake { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-15deg)} 75%{transform:rotate(15deg)} }
+.pet.dragging { cursor: grabbing; transform: scale(1.1); }
+.tail { animation: wag 2s ease-in-out infinite; transform-origin: 56px 48px; }
+@keyframes wag { 0%,100%{transform:rotate(0)} 50%{transform:rotate(15deg)} }
+[data-state="sleep"] .tail { animation-duration: 4s; }
+.pet-bubble { position: absolute; bottom: 70px; left: 50%; background: white; color: #1e293b; padding: 4px 12px; border-radius: 12px; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.1); opacity: 0; transition: opacity 0.3s; transform: translateX(-50%) translateY(5px); pointer-events: none; }
+.pet-bubble.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.pet-bubble::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -5px; border: 5px solid transparent; border-top-color: white; }
+.pet-status { position: absolute; top: -5px; right: -5px; font-size: 16px; line-height: 1; animation: float 3s ease-in-out infinite; pointer-events: none; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+[data-state="sleep"] .pet svg { animation: sleep-breathe 3s ease-in-out infinite; }
+@keyframes sleep-breathe { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(0.97)} }
+@media (max-width: 720px) { .pet-container { transform: scale(0.7); right: 5px; bottom: 5px; } }
+</style>

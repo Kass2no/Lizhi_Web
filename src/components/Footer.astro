@@ -1,28 +1,28 @@
 ---
 // ========== 页脚组件 ==========
 // 显示在每个页面底部
+import Pet from "./Pet.astro";
 const today = new Date();
 ---
 
+<Pet />
 <footer>
   <div class="footer-inner">
     <p class="footer-name">李志的学习空间</p>
     <p class="footer-desc">记录成长，分享知识</p>
     <div class="footer-links">
-      <!-- 底部导航链接 -->
       <a href="/">首页</a>
       <a href="/projects">项目</a>
       <a href="/notes">学习笔记</a>
       <a href="/about">关于我</a>
     </div>
-    <!-- 版权声明，年份自动更新 -->
     <p class="footer-copy">&copy; {today.getFullYear()} 李志. All rights reserved.</p>
   </div>
 </footer>
 
 <style>
   footer {
-    background: rgb(var(--black)); /* 深色背景 */
+    background: rgb(var(--black));
     color: rgb(var(--gray-light));
     padding: 3em 1.5em;
     margin-top: 4em;
