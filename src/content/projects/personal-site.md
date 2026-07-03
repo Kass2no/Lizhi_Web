@@ -1,13 +1,18 @@
-﻿---
-title: '个人学习网站'
-description: '基于 Astro 构建的个人学习空间，记录项目和笔记，支持 Markdown 内容管理'
+---
+# ========== 项目示例 ==========
+# 在 src/content/projects/ 下新建 .md 文件，参考这个格式填写
+# --- 之间的部分叫"文件头"，定义项目的基本信息
+# 文件头下面是正文，用 Markdown 格式书写
+
+title: "个人学习网站"
+description: "基于 Astro 构建的个人学习空间，记录项目和笔记，支持 Markdown 内容管理"
 pubDate: 2026-07-03
 techStack:
   - Astro
   - TypeScript
   - CSS
 featured: true
-demoUrl: 'https://your-site.vercel.app'
+demoUrl: "https://lizhi-web-seven.vercel.app"
 ---
 
 ## 项目简介
@@ -32,4 +37,3 @@ demoUrl: 'https://your-site.vercel.app'
 - [ ] 添加更多项目案例
 - [ ] 完善学习笔记分类
 - [ ] 接入评论功能
-

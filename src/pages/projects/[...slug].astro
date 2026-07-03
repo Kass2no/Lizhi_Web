@@ -1,8 +1,13 @@
-﻿---
+---
+// ========== 项目详情页 ==========
+// 访问 /projects/xxxxx 时显示单个项目的详细介绍
+// 自动从正文中提取标题生成目录导航
+
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import { Image } from "astro:assets";
 import BaseHead from "../../components/BaseHead.astro";
 import Footer from "../../components/Footer.astro";
+import BackToTop from "../../components/BackToTop.astro";
 import FormattedDate from "../../components/FormattedDate.astro";
 import Header from "../../components/Header.astro";
 
@@ -15,10 +20,10 @@ export async function getStaticPaths() {
 }
 
 type Props = CollectionEntry<"projects">;
-
 const project = Astro.props;
-const { Content } = await render(project);
+const { Content, headings } = await render(project);
 const { data } = project;
+const tocItems = headings.filter((h) => h.depth <= 3);
 ---
 
 <!doctype html>
@@ -28,8 +33,8 @@ const { data } = project;
   </head>
   <body>
     <Header />
-    <main class="project-page">
-      <article>
+    <main class="project-layout">
+      <article class="project-content">
         <div class="project-header">
           <a href="/projects" class="back-link">&larr; 返回项目列表</a>
           <h1>{data.title}</h1>
@@ -38,18 +43,12 @@ const { data } = project;
           </div>
           {data.techStack.length > 0 && (
             <div class="tech-stack">
-              {data.techStack.map((tech) => (
-                <span class="tag">{tech}</span>
-              ))}
+              {data.techStack.map((tech) => (<span class="tag">{tech}</span>))}
             </div>
           )}
           <div class="project-links">
-            {data.githubUrl && (
-              <a href={data.githubUrl} class="btn btn-outline" target="_blank">GitHub 仓库</a>
-            )}
-            {data.demoUrl && (
-              <a href={data.demoUrl} class="btn btn-primary" target="_blank">在线演示</a>
-            )}
+            {data.githubUrl && <a href={data.githubUrl} class="btn btn-outline" target="_blank">GitHub 仓库</a>}
+            {data.demoUrl && <a href={data.demoUrl} class="btn btn-primary" target="_blank">在线演示</a>}
           </div>
         </div>
         {data.heroImage && (
@@ -61,122 +60,90 @@ const { data } = project;
           <Content />
         </div>
       </article>
+      {tocItems.length > 0 && (
+        <aside class="toc">
+          <div class="toc-title">目录</div>
+          <nav class="toc-list">
+            {tocItems.map((item) => (
+              <a href={`#${item.slug}`} class:list={{ "toc-h2": item.depth === 2, "toc-h3": item.depth === 3 }}>{item.text}</a>
+            ))}
+          </nav>
+        </aside>
+      )}
     </main>
+    <BackToTop />
     <Footer />
 
+    <script>
+      (function() {
+        var tocLinks = document.querySelectorAll(".toc-list a");
+        if (!tocLinks.length) return;
+        var headings = [];
+        tocLinks.forEach(function(link) {
+          var id = link.getAttribute("href").slice(1);
+          var el = document.getElementById(id);
+          if (el) headings.push({ el: el, link: link });
+        });
+        if (!headings.length) return;
+        function updateActive() {
+          var scrollY = window.scrollY + 120;
+          var active = headings[0];
+          for (var i = 0; i < headings.length; i++) {
+            if (headings[i].el.offsetTop <= scrollY) active = headings[i];
+          }
+          tocLinks.forEach(function(l) { l.classList.remove("active"); });
+          active.link.classList.add("active");
+        }
+        window.addEventListener("scroll", updateActive, { passive: true });
+        updateActive();
+      })();
+    </script>
+
     <style>
-      .project-page {
-        max-width: 800px;
-        margin: 0 auto;
-        padding: 2em 1.5em 4em;
+      .project-layout { display: flex; gap: 2em; max-width: 1100px; margin: 0 auto; padding: 2em 1.5em 4em; }
+      .project-content { flex: 1; max-width: 720px; min-width: 0; }
+      .toc {
+        width: 220px; flex-shrink: 0; position: sticky; top: 6em;
+        align-self: flex-start; max-height: calc(100vh - 8em); overflow-y: auto;
+        padding-left: 1em; border-left: 1px solid rgb(var(--gray-light));
       }
-      .back-link {
-        display: inline-block;
-        color: rgb(var(--gray));
-        text-decoration: none;
-        font-size: 0.9em;
-        margin-bottom: 1.5em;
-        transition: color 0.2s;
+      .toc-title { font-size: 0.85em; font-weight: 700; color: rgb(var(--black)); margin-bottom: 0.75em; text-transform: uppercase; letter-spacing: 0.05em; }
+      .toc-list { display: flex; flex-direction: column; gap: 0.4em; }
+      .toc-list a {
+        color: rgb(var(--gray)); text-decoration: none; font-size: 0.85em; line-height: 1.4;
+        padding: 0.2em 0; transition: color 0.2s; border-left: 2px solid transparent; padding-left: 0.5em;
       }
-      .back-link:hover {
-        color: var(--accent);
-      }
-      .project-header {
-        margin-bottom: 2em;
-      }
-      .project-header h1 {
-        margin: 0 0 0.3em;
-        font-size: 2em;
-      }
-      .project-meta {
-        color: rgb(var(--gray));
-        font-size: 0.9em;
-        margin-bottom: 1em;
-      }
-      .tech-stack {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5em;
-        margin-bottom: 1.5em;
-      }
+      .toc-list a:hover { color: var(--accent); }
+      .toc-list a.active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+      .toc-h3 { padding-left: 1.5em !important; font-size: 0.8em !important; }
+
+      .back-link { display: inline-block; color: rgb(var(--gray)); text-decoration: none; font-size: 0.9em; margin-bottom: 1.5em; }
+      .project-header { margin-bottom: 2em; }
+      .project-header h1 { margin: 0 0 0.3em; font-size: 2em; }
+      .project-meta { color: rgb(var(--gray)); font-size: 0.9em; margin-bottom: 1em; }
+      .tech-stack { display: flex; flex-wrap: wrap; gap: 0.5em; margin-bottom: 1.5em; }
       .tag {
-        display: inline-block;
-        padding: 0.3em 0.8em;
-        background: rgba(99, 102, 241, 0.08);
-        color: var(--accent);
-        border-radius: 100px;
-        font-size: 0.85em;
-        font-weight: 500;
+        display: inline-block; padding: 0.3em 0.8em;
+        background: var(--accent-light); color: var(--accent);
+        border-radius: 100px; font-size: 0.85em; font-weight: 500;
       }
-      .project-links {
-        display: flex;
-        gap: 0.75em;
-        flex-wrap: wrap;
-      }
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        padding: 0.6em 1.5em;
-        border-radius: 10px;
-        font-size: 0.9em;
-        font-weight: 600;
-        text-decoration: none;
-        transition: all 0.2s;
-      }
-      .btn-primary {
-        background: var(--accent);
-        color: #fff;
-      }
-      .btn-primary:hover {
-        background: var(--accent-dark);
-      }
-      .btn-outline {
-        border: 2px solid rgb(var(--gray-light));
-        color: rgb(var(--black));
-      }
-      .btn-outline:hover {
-        border-color: var(--accent);
-        color: var(--accent);
-      }
-      .hero-image {
-        margin-bottom: 2em;
-      }
-      .hero-image img {
-        width: 100%;
-        border-radius: 16px;
-        box-shadow: var(--box-shadow);
-      }
-      .prose {
-        line-height: 1.8;
-        color: rgb(var(--gray-dark));
-      }
-      .prose :global(h2) {
-        margin-top: 2em;
-        font-size: 1.4em;
-      }
-      .prose :global(h3) {
-        margin-top: 1.5em;
-      }
-      .prose :global(p) {
-        margin-bottom: 1em;
-      }
-      .prose :global(code) {
-        padding: 0.15em 0.4em;
-        background: rgb(var(--gray-light));
-        border-radius: 4px;
-        font-size: 0.9em;
-      }
-      .prose :global(pre) {
-        padding: 1.25em;
-        border-radius: 12px;
-        overflow-x: auto;
-      }
-      .prose :global(ul) {
-        padding-left: 1.25em;
-      }
-      .prose :global(li) {
-        margin-bottom: 0.4em;
-      }
+      .project-links { display: flex; gap: 0.75em; flex-wrap: wrap; }
+      .btn { display: inline-flex; align-items: center; padding: 0.6em 1.5em; border-radius: 10px; font-size: 0.9em; font-weight: 600; text-decoration: none; transition: all 0.2s; }
+      .btn-primary { background: var(--accent); color: #fff; }
+      .btn-primary:hover { background: var(--accent-dark); }
+      .btn-outline { border: 2px solid rgb(var(--gray-light)); color: rgb(var(--black)); }
+      .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+      .hero-image img { width: 100%; border-radius: 16px; box-shadow: var(--box-shadow); }
+      .prose { line-height: 1.8; color: rgb(var(--gray-dark)); }
+      .prose :global(h2) { margin-top: 2em; font-size: 1.4em; }
+      .prose :global(h3) { margin-top: 1.5em; }
+      .prose :global(p) { margin-bottom: 1em; }
+      .prose :global(code) { padding: 0.15em 0.4em; background: rgb(var(--gray-light)); border-radius: 4px; font-size: 0.9em; }
+      .prose :global(pre) { padding: 1.25em; border-radius: 12px; overflow-x: auto; }
+      .prose :global(ul) { padding-left: 1.25em; }
+      .prose :global(li) { margin-bottom: 0.4em; }
+      @media (max-width: 900px) { .toc { display: none; } }
+      @media (max-width: 720px) { .project-layout { padding: 1em 1em 3em; } }
     </style>
   </body>
 </html>

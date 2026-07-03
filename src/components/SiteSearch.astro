@@ -1,0 +1,69 @@
+---
+// ========== 全局搜索组件 ==========
+import { getCollection } from "astro:content";
+
+const items = await getCollection("projects");
+const notes = await getCollection("blog");
+
+const searchData = [
+  ...items.map((p) => ({ title: p.data.title, description: p.data.description, url: "/projects/" + p.id + "/", type: "项目" })),
+  ...notes.map((n) => ({ title: n.data.title, description: n.data.description, url: "/notes/" + n.id + "/", type: "笔记" })),
+];
+---
+
+<button id="search-btn" class="search-btn" aria-label="搜索">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+    <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
+  </svg>
+</button>
+
+<div id="search-overlay" class="search-overlay">
+  <div class="search-modal">
+    <div class="search-input-wrap">
+      <input id="search-input" class="search-input" type="text" placeholder="搜索项目或笔记..." autocomplete="off" />
+    </div>
+    <div id="search-results" class="search-results">
+      <div class="search-empty">输入关键词开始搜索</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var data = [];
+  var overlay = document.getElementById("search-overlay");
+  var input = document.getElementById("search-input");
+  var results = document.getElementById("search-results");
+  var searchBtn = document.getElementById("search-btn");
+  if (!overlay || !input || !results) return;
+
+  function doSearch(query) {
+    if (!query.trim()) { results.innerHTML = "<div class='search-empty'>输入关键词开始搜索</div>"; return; }
+    var q = query.toLowerCase();
+    var matched = [];
+    for (var i = 0; i < data.length; i++) {
+      if (data[i].title.toLowerCase().indexOf(q) !== -1 || data[i].description.toLowerCase().indexOf(q) !== -1) matched.push(data[i]);
+    }
+    if (matched.length === 0) { results.innerHTML = "<div class='search-empty'>没有找到相关内容</div>"; return; }
+    var html = "";
+    for (var i = 0; i < matched.length; i++) {
+      var item = matched[i];
+      html += "<a href='" + item.url + "' class='search-result-item'><div><span class='result-title'>" + escapeHtml(item.title) + "</span><span class='result-type'>" + item.type + "</span></div><div class='result-desc'>" + escapeHtml(item.description) + "</div></a>";
+    }
+    results.innerHTML = html;
+  }
+
+  function escapeHtml(text) { var div = document.createElement("div"); div.appendChild(document.createTextNode(text)); return div.innerHTML; }
+
+  function openSearch() { overlay.classList.add("open"); input.value = ""; results.innerHTML = "<div class='search-empty'>输入关键词开始搜索</div>"; setTimeout(function() { input.focus(); }, 100); document.body.style.overflow = "hidden"; }
+  function closeSearch() { overlay.classList.remove("open"); document.body.style.overflow = ""; }
+
+  if (searchBtn) searchBtn.addEventListener("click", openSearch);
+  overlay.addEventListener("click", function(e) { if (e.target === overlay) closeSearch(); });
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape" && overlay.classList.contains("open")) closeSearch();
+    if ((e.ctrlKey || e.metaKey) && e.key === "k") { e.preventDefault(); openSearch(); }
+  });
+  input.addEventListener("input", function() { doSearch(input.value); });
+})();
+</script>

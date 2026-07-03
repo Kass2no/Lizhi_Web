@@ -1,0 +1,31 @@
+---
+// ========== 返回顶部按钮 ==========
+// 页面往下滚动超过一定距离后，右下角出现一个箭头按钮
+// 点击后平滑滚动到页面顶部
+---
+
+<button id="back-to-top" class="back-to-top" aria-label="返回顶部">
+  <!-- 向上的箭头 SVG -->
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="22" height="22">
+    <path d="M18 15l-6-6-6 6" />
+  </svg>
+</button>
+
+<script>
+  (function() {
+    const btn = document.getElementById("back-to-top");
+    if (!btn) return;
+    // 监听滚动事件，滚动超过 300px 时显示按钮
+    window.addEventListener("scroll", function() {
+      if (window.scrollY > 300) {
+        btn.classList.add("show");
+      } else {
+        btn.classList.remove("show");
+      }
+    }, { passive: true });
+    // 点击按钮平滑滚动到顶部
+    btn.addEventListener("click", function() {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  })();
+</script>

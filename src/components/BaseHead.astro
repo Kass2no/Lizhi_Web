@@ -1,44 +1,46 @@
 ---
-import "../styles/global.css";
+// ========== 网页头部组件 ==========
+// 每个页面的 <head> 部分，包括字符编码、标题、SEO 信息等
+
+import "../styles/global.css"; // 引入全局样式
 import type { ImageMetadata } from "astro";
 import { SITE_TITLE } from "../consts";
-import { Font } from "astro:assets";
+import { Font } from "astro:assets"; // 字体加载工具
 
+// 声明这个组件可以接收的参数
 interface Props {
-  title: string;
-  description: string;
-  image?: ImageMetadata;
+  title: string; // 页面标题
+  description: string; // 页面描述
+  image?: ImageMetadata; // 分享时显示的图片（可选）
 }
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-
+const canonicalURL = new URL(Astro.url.pathname, Astro.site); // 当前页面的完整链接
 const { title, description } = Astro.props;
 ---
 
-<!-- Global Metadata -->
+<!-- 字符编码和移动端适配 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+<!-- 网站图标 -->
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" href="/favicon.ico" />
-<link rel="sitemap" href="/sitemap-index.xml" />
-<link
-  rel="alternate"
-  type="application/rss+xml"
-  title={SITE_TITLE}
-  href={new URL("rss.xml", Astro.site)}
-/>
-<meta name="generator" content={Astro.generator} />
 
+<!-- 站点地图和 RSS 订阅 -->
+<link rel="sitemap" href="/sitemap-index.xml" />
+<link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={new URL("rss.xml", Astro.site)} />
+
+<meta name="generator" content={Astro.generator} />
 <Font cssVariable="--font-atkinson" preload />
 
-<!-- Canonical URL -->
+<!-- 当前页面的标准链接（防止重复内容影响搜索排名） -->
 <link rel="canonical" href={canonicalURL} />
 
-<!-- Primary Meta Tags -->
+<!-- 页面标题和描述（显示在浏览器标签页和搜索结果中） -->
 <title>{title}</title>
 <meta name="description" content={description} />
 
-<!-- Open Graph / Facebook -->
+<!-- Open Graph 协议，用于在微信、Facebook 等平台分享时显示预览 -->
 <meta property="og:type" content="website" />
 <meta property="og:url" content={Astro.url} />
 <meta property="og:title" content={title} />

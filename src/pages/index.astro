@@ -1,17 +1,21 @@
-﻿---
-import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
-import Header from '../components/Header.astro';
-import FormattedDate from '../components/FormattedDate.astro';
-import { getCollection } from 'astro:content';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+---
+// ========== 首页 ==========
+// 访问网站根目录 / 时显示的内容
 
-const featuredProjects = (await getCollection('projects'))
+import BaseHead from "../components/BaseHead.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import BackToTop from "../components/BackToTop.astro";
+import FormattedDate from "../components/FormattedDate.astro";
+import { getCollection } from "astro:content";
+import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
+
+const featuredProjects = (await getCollection("projects"))
   .filter((p) => p.data.featured)
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .slice(0, 3);
 
-const recentNotes = (await getCollection('blog'))
+const recentNotes = (await getCollection("blog"))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .slice(0, 4);
 ---
@@ -24,11 +28,12 @@ const recentNotes = (await getCollection('blog'))
   <body>
     <Header />
     <main>
-      <!-- Hero -->
+      <!-- ======== 个人介绍区域（带打字动画） ======== -->
       <section class="hero">
         <div class="hero-content">
           <div class="hero-badge">个人学习空间</div>
-          <h1>你好，我是 <span class="highlight">李志</span></h1>
+          <!-- h1 中的文字由打字动画逐字显示 -->
+          <h1><span id="typing-text"></span><span class="cursor">|</span></h1>
           <p class="hero-subtitle">这里记录着我做过的项目和学习过程中的思考与收获</p>
           <div class="hero-actions">
             <a href="/projects" class="btn btn-primary">查看项目</a>
@@ -37,8 +42,8 @@ const recentNotes = (await getCollection('blog'))
         </div>
       </section>
 
-      <!-- Featured Projects -->
-      <section class="section">
+      <!-- ======== 精选项目区域 ======== -->
+      <section class="section reveal">
         <div class="section-header">
           <h2>精选项目</h2>
           <a href="/projects" class="section-more">查看全部 &rarr;</a>
@@ -64,8 +69,8 @@ const recentNotes = (await getCollection('blog'))
         </div>
       </section>
 
-      <!-- Recent Notes -->
-      <section class="section">
+      <!-- ======== 最近笔记区域 ======== -->
+      <section class="section reveal">
         <div class="section-header">
           <h2>最近笔记</h2>
           <a href="/notes" class="section-more">查看全部 &rarr;</a>
@@ -88,34 +93,83 @@ const recentNotes = (await getCollection('blog'))
         </div>
       </section>
     </main>
+    <BackToTop />
     <Footer />
+
+    <!-- 打字动画脚本 -->
+    <script>
+      (function() {
+        var el = document.getElementById("typing-text");
+        if (!el) return;
+        // 要打字显示的文字，包含 HTML 高亮标记
+        var text = "你好，我是 <span class=\"highlight\">李志</span>";
+        var index = 0;
+        var isHtml = false;
+        var htmlBuffer = "";
+        function type() {
+          if (index < text.length) {
+            var ch = text[index];
+            if (ch === "<") { isHtml = true; htmlBuffer = "<"; }
+            else if (ch === ">") { isHtml = false; htmlBuffer += ">"; el.innerHTML += htmlBuffer; htmlBuffer = ""; }
+            else if (isHtml) { htmlBuffer += ch; }
+            else { el.innerHTML += ch; }
+            index++;
+            setTimeout(type, 60); // 每个字间隔 60 毫秒
+          }
+        }
+        type();
+      })();
+    </script>
+
+    <!-- 滚动渐入动画脚本 -->
+    <script>
+      (function() {
+        // IntersectionObserver 检测元素是否进入可视区域
+        var observer = new IntersectionObserver(function(entries) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+              // 动画只触发一次，之后停止观察
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 }); // 元素露出 10% 时触发
+        // 观察所有带有 reveal 类的元素
+        document.querySelectorAll(".reveal").forEach(function(el) {
+          observer.observe(el);
+        });
+      })();
+    </script>
 
     <style>
       .hero {
         text-align: center;
         padding: 5em 1.5em 4em;
-        background: linear-gradient(135deg, #f0f4ff 0%, #fdf2f8 50%, #fef3c7 100%);
+        background: var(--hero-bg);
         border-radius: 0 0 2em 2em;
-        margin: -1px;
+        transition: background 0.3s ease;
       }
-      .hero-content {
-        max-width: 680px;
-        margin: 0 auto;
-      }
+      .hero-content { max-width: 680px; margin: 0 auto; }
       .hero-badge {
         display: inline-block;
         padding: 0.35em 1em;
-        background: rgba(99, 102, 241, 0.1);
+        background: var(--accent-light);
         color: var(--accent);
         border-radius: 100px;
         font-size: 0.85em;
         font-weight: 600;
         margin-bottom: 1.5em;
       }
-      .hero h1 {
-        font-size: 3em;
-        margin: 0 0 0.5em;
-        line-height: 1.2;
+      .hero h1 { font-size: 3em; margin: 0 0 0.5em; line-height: 1.2; min-height: 1.2em; }
+      /* 打字光标闪烁动画 */
+      .cursor {
+        animation: blink 0.8s step-end infinite;
+        color: var(--accent);
+        font-weight: 100;
+      }
+      @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0; }
       }
       .highlight {
         background: linear-gradient(135deg, var(--accent), #ec4899);
@@ -123,168 +177,62 @@ const recentNotes = (await getCollection('blog'))
         -webkit-text-fill-color: transparent;
         background-clip: text;
       }
-      .hero-subtitle {
-        font-size: 1.15em;
-        color: rgb(var(--gray));
-        margin: 0 0 2em;
-        line-height: 1.6;
-      }
-      .hero-actions {
-        display: flex;
-        gap: 1em;
-        justify-content: center;
-        flex-wrap: wrap;
-      }
+      .hero-subtitle { font-size: 1.15em; color: rgb(var(--gray)); margin: 0 0 2em; }
+      .hero-actions { display: flex; gap: 1em; justify-content: center; flex-wrap: wrap; }
       .btn {
-        display: inline-flex;
-        align-items: center;
-        padding: 0.75em 1.75em;
-        border-radius: 12px;
-        font-size: 1em;
-        font-weight: 600;
-        text-decoration: none;
-        transition: all 0.2s ease;
+        display: inline-flex; align-items: center; padding: 0.75em 1.75em;
+        border-radius: 12px; font-size: 1em; font-weight: 600;
+        text-decoration: none; transition: all 0.2s ease;
       }
-      .btn-primary {
-        background: var(--accent);
-        color: #fff;
-      }
+      .btn-primary { background: var(--accent); color: #fff; }
       .btn-primary:hover {
         background: var(--accent-dark);
         transform: translateY(-2px);
         box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
       }
-      .btn-outline {
-        border: 2px solid rgb(var(--gray-light));
-        color: rgb(var(--black));
-        background: rgba(255, 255, 255, 0.8);
-      }
-      .btn-outline:hover {
-        border-color: var(--accent);
-        color: var(--accent);
-        transform: translateY(-2px);
-      }
+      .btn-outline { border: 2px solid rgb(var(--gray-light)); color: rgb(var(--black)); background: rgba(255,255,255,0.8); }
+      .btn-outline:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
 
-      .section {
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 3em 1.5em;
-      }
-      .section-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5em;
-      }
-      .section-header h2 {
-        margin: 0;
-        font-size: 1.6em;
-      }
-      .section-more {
-        color: var(--accent);
-        text-decoration: none;
-        font-weight: 500;
-        font-size: 0.95em;
-        transition: gap 0.2s;
-      }
-      .section-more:hover {
-        text-decoration: underline;
-      }
+      .section { max-width: 1100px; margin: 0 auto; padding: 3em 1.5em; }
+      .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5em; }
+      .section-header h2 { margin: 0; font-size: 1.6em; }
+      .section-more { color: var(--accent); text-decoration: none; font-weight: 500; }
+      .section-more:hover { text-decoration: underline; }
 
-      .project-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-        gap: 1.5em;
-      }
+      .project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5em; }
       .project-card {
-        display: block;
-        background: #fff;
-        border-radius: 16px;
-        padding: 1.75em;
-        border: 1px solid rgb(var(--gray-light));
-        text-decoration: none;
+        display: block; background: var(--bg-card); border-radius: 16px; padding: 1.75em;
+        border: 1px solid rgb(var(--gray-light)); text-decoration: none;
         transition: all 0.25s ease;
       }
       .project-card:hover {
         border-color: var(--accent);
-        box-shadow: 0 8px 30px rgba(99, 102, 241, 0.1);
+        box-shadow: var(--box-shadow);
         transform: translateY(-4px);
       }
-      .card-body h3 {
-        margin: 0 0 0.5em;
-        color: rgb(var(--black));
-        font-size: 1.2em;
-      }
-      .card-body p {
-        margin: 0 0 1em;
-        color: rgb(var(--gray));
-        font-size: 0.9em;
-        line-height: 1.5;
-      }
-      .tech-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.4em;
-      }
+      .card-body h3 { margin: 0 0 0.5em; color: rgb(var(--black)); font-size: 1.2em; }
+      .card-body p { margin: 0 0 1em; color: rgb(var(--gray)); font-size: 0.9em; line-height: 1.5; }
+      .tech-tags { display: flex; flex-wrap: wrap; gap: 0.4em; }
       .tag {
-        display: inline-block;
-        padding: 0.2em 0.7em;
-        background: rgba(99, 102, 241, 0.08);
-        color: var(--accent);
-        border-radius: 100px;
-        font-size: 0.8em;
-        font-weight: 500;
+        display: inline-block; padding: 0.2em 0.7em;
+        background: var(--accent-light); color: var(--accent);
+        border-radius: 100px; font-size: 0.8em; font-weight: 500;
       }
-      .empty-hint {
-        color: rgb(var(--gray));
-        grid-column: 1 / -1;
-        text-align: center;
-        padding: 2em;
-      }
+      .empty-hint { color: rgb(var(--gray)); grid-column: 1 / -1; text-align: center; padding: 2em; }
 
-      .notes-list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75em;
-      }
+      .notes-list { display: flex; flex-direction: column; gap: 0.75em; }
       .note-item {
-        display: flex;
-        gap: 1.5em;
-        align-items: flex-start;
-        padding: 1.25em 1.5em;
-        border-radius: 12px;
-        text-decoration: none;
-        transition: all 0.2s ease;
+        display: flex; gap: 1.5em; align-items: flex-start; padding: 1.25em 1.5em;
+        border-radius: 12px; text-decoration: none; transition: all 0.2s ease;
         border: 1px solid transparent;
       }
       .note-item:hover {
-        background: #fff;
-        border-color: rgb(var(--gray-light));
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+        background: var(--bg-card); border-color: rgb(var(--gray-light)); box-shadow: var(--box-shadow);
       }
-      .note-date {
-        color: rgb(var(--gray));
-        font-size: 0.85em;
-        white-space: nowrap;
-        min-width: 5em;
-        padding-top: 0.2em;
-      }
-      .note-info h3 {
-        margin: 0 0 0.3em;
-        color: rgb(var(--black));
-        font-size: 1.05em;
-      }
-      .note-info p {
-        margin: 0 0 0.5em;
-        color: rgb(var(--gray));
-        font-size: 0.88em;
-        line-height: 1.4;
-      }
-      .note-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.4em;
-      }
+      .note-date { color: rgb(var(--gray)); font-size: 0.85em; white-space: nowrap; min-width: 5em; padding-top: 0.2em; }
+      .note-info h3 { margin: 0 0 0.3em; color: rgb(var(--black)); font-size: 1.05em; }
+      .note-info p { margin: 0 0 0.5em; color: rgb(var(--gray)); font-size: 0.88em; line-height: 1.4; }
+      .note-tags { display: flex; flex-wrap: wrap; gap: 0.4em; }
 
       @media (max-width: 720px) {
         .hero { padding: 3em 1em 2.5em; }
@@ -296,4 +244,3 @@ const recentNotes = (await getCollection('blog'))
     </style>
   </body>
 </html>
-

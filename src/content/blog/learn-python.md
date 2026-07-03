@@ -1,6 +1,10 @@
 ---
-title: '从零开始学 Python'
-description: '记录 Python 学习过程中的关键概念、实用技巧和踩坑经验'
+# ========== 学习笔记示例 ==========
+# 在 src/content/blog/ 下新建 .md 文件，参考这个格式填写
+# tags 是标签列表，可以写多个，用于在页面上分类显示
+
+title: "从零开始学 Python"
+description: "记录 Python 学习过程中的关键概念、实用技巧和踩坑经验"
 pubDate: 2026-06-28
 tags:
   - Python
@@ -32,4 +36,3 @@ merged = {**dict1, **dict2}
 
 - 可变对象作为默认参数会导致意外行为
 - 循环中修改正在遍历的列表要小心
-

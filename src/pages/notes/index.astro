@@ -1,15 +1,21 @@
-﻿---
-import { getCollection } from 'astro:content';
-import BaseHead from '../../components/BaseHead.astro';
-import Footer from '../../components/Footer.astro';
-import FormattedDate from '../../components/FormattedDate.astro';
-import Header from '../../components/Header.astro';
-import { SITE_DESCRIPTION } from '../../consts';
+---
+// ========== 学习笔记列表页 ==========
+// 访问 /notes 时显示所有学习笔记
 
-const posts = (await getCollection('blog')).sort(
+import { getCollection } from "astro:content";
+import BaseHead from "../../components/BaseHead.astro";
+import Footer from "../../components/Footer.astro";
+import FormattedDate from "../../components/FormattedDate.astro";
+import Header from "../../components/Header.astro";
+import { SITE_DESCRIPTION } from "../../consts";
+import BackToTop from "../../components/BackToTop.astro";
+
+// 读取所有笔记，按日期从新到旧排序
+const posts = (await getCollection("blog")).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
 
+// 收集所有笔记中出现过的标签，用于显示标签筛选区
 const allTags = [...new Set(posts.flatMap((p) => p.data.tags ?? []))];
 ---
 
@@ -24,11 +30,10 @@ const allTags = [...new Set(posts.flatMap((p) => p.data.tags ?? []))];
       <section class="page-header">
         <h1>学习笔记</h1>
         <p>记录学习过程中的思考和总结</p>
+        <!-- 显示所有标签（目前是装饰性的，暂未实现点击筛选功能） -->
         {allTags.length > 0 && (
           <div class="tags-filter">
-            {allTags.map((tag) => (
-              <span class="tag">{tag}</span>
-            ))}
+            {allTags.map((tag) => (<span class="tag">{tag}</span>))}
           </div>
         )}
       </section>
@@ -43,108 +48,45 @@ const allTags = [...new Set(posts.flatMap((p) => p.data.tags ?? []))];
                 <p>{post.data.description}</p>
                 {post.data.tags && post.data.tags.length > 0 && (
                   <div class="note-tags">
-                    {post.data.tags.map((tag) => (
-                      <span class="tag">{tag}</span>
-                    ))}
+                    {post.data.tags.map((tag) => (<span class="tag">{tag}</span>))}
                   </div>
                 )}
               </div>
             </a>
           ))
         ) : (
-          <div class="empty-state">
-            <p>还没有学习笔记，快去写一篇吧！</p>
-          </div>
+          <div class="empty-state"><p>还没有学习笔记，快去写一篇吧！</p></div>
         )}
       </section>
     </main>
-    <Footer />
+        <BackToTop />
+<Footer />
 
     <style>
-      .page-header {
-        text-align: center;
-        padding: 3em 1.5em 2em;
-      }
-      .page-header h1 {
-        margin: 0 0 0.5em;
-        font-size: 2.2em;
-      }
-      .page-header p {
-        color: rgb(var(--gray));
-        margin: 0 0 1em;
-      }
-      .tags-filter {
-        display: flex;
-        justify-content: center;
-        gap: 0.5em;
-        flex-wrap: wrap;
-      }
+      .page-header { text-align: center; padding: 3em 1.5em 2em; }
+      .page-header h1 { margin: 0 0 0.5em; font-size: 2.2em; }
+      .page-header p { color: rgb(var(--gray)); margin: 0 0 1em; }
+      .tags-filter { display: flex; justify-content: center; gap: 0.5em; flex-wrap: wrap; }
       .tag {
-        display: inline-block;
-        padding: 0.3em 0.8em;
-        background: rgba(99, 102, 241, 0.08);
-        color: var(--accent);
-        border-radius: 100px;
-        font-size: 0.85em;
-        font-weight: 500;
+        display: inline-block; padding: 0.3em 0.8em;
+        background: rgba(99, 102, 241, 0.08); color: var(--accent);
+        border-radius: 100px; font-size: 0.85em; font-weight: 500;
       }
 
-      .notes-list {
-        max-width: 800px;
-        margin: 0 auto;
-        padding: 0 1.5em 4em;
-        display: flex;
-        flex-direction: column;
-        gap: 0.75em;
-      }
+      .notes-list { max-width: 800px; margin: 0 auto; padding: 0 1.5em 4em; display: flex; flex-direction: column; gap: 0.75em; }
       .note-card {
-        display: flex;
-        gap: 1.5em;
-        padding: 1.5em;
-        border-radius: 14px;
-        text-decoration: none;
-        background: #fff;
-        border: 1px solid transparent;
+        display: flex; gap: 1.5em; padding: 1.5em; border-radius: 14px;
+        text-decoration: none; background: #fff; border: 1px solid transparent;
         transition: all 0.25s ease;
       }
-      .note-card:hover {
-        border-color: rgb(var(--gray-light));
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-        transform: translateY(-2px);
-      }
-      .note-date {
-        color: rgb(var(--gray));
-        font-size: 0.85em;
-        white-space: nowrap;
-        min-width: 5em;
-      }
-      .note-body h2 {
-        margin: 0 0 0.3em;
-        font-size: 1.15em;
-        color: rgb(var(--black));
-      }
-      .note-body p {
-        margin: 0 0 0.5em;
-        color: rgb(var(--gray));
-        font-size: 0.9em;
-        line-height: 1.5;
-      }
-      .note-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.4em;
-      }
-      .empty-state {
-        text-align: center;
-        padding: 4em 2em;
-        color: rgb(var(--gray));
-      }
+      .note-card:hover { border-color: rgb(var(--gray-light)); box-shadow: 0 4px 20px rgba(0,0,0,0.04); transform: translateY(-2px); }
+      .note-date { color: rgb(var(--gray)); font-size: 0.85em; white-space: nowrap; min-width: 5em; }
+      .note-body h2 { margin: 0 0 0.3em; font-size: 1.15em; color: rgb(var(--black)); }
+      .note-body p { margin: 0 0 0.5em; color: rgb(var(--gray)); font-size: 0.9em; line-height: 1.5; }
+      .note-tags { display: flex; flex-wrap: wrap; gap: 0.4em; }
+      .empty-state { text-align: center; padding: 4em 2em; color: rgb(var(--gray)); }
 
-      @media (max-width: 640px) {
-        .note-card { flex-direction: column; gap: 0.5em; }
-        .note-date { min-width: auto; }
-      }
+      @media (max-width: 640px) { .note-card { flex-direction: column; gap: 0.5em; } .note-date { min-width: auto; } }
     </style>
   </body>
 </html>
-

@@ -1,7 +1,12 @@
-﻿---
+---
+// ========== 笔记详情页 ==========
+// 访问 /notes/xxxxx 时显示单篇笔记的完整内容
+// 自动从正文中提取标题生成目录导航
+
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import BaseHead from "../../components/BaseHead.astro";
 import Footer from "../../components/Footer.astro";
+import BackToTop from "../../components/BackToTop.astro";
 import FormattedDate from "../../components/FormattedDate.astro";
 import Header from "../../components/Header.astro";
 
@@ -14,10 +19,13 @@ export async function getStaticPaths() {
 }
 
 type Props = CollectionEntry<"blog">;
-
 const post = Astro.props;
-const { Content } = await render(post);
+// render 返回 Content（正文组件）和 headings（标题列表，用于生成目录）
+const { Content, headings } = await render(post);
 const { data } = post;
+
+// 只提取二级和三级标题用于目录
+const tocItems = headings.filter((h) => h.depth <= 3);
 ---
 
 <!doctype html>
@@ -27,8 +35,8 @@ const { data } = post;
   </head>
   <body>
     <Header />
-    <main class="note-page">
-      <article>
+    <main class="note-layout">
+      <article class="note-content">
         <div class="note-header">
           <a href="/notes" class="back-link">&larr; 返回笔记列表</a>
           <h1>{data.title}</h1>
@@ -40,9 +48,7 @@ const { data } = post;
           </div>
           {data.tags && data.tags.length > 0 && (
             <div class="note-tags">
-              {data.tags.map((tag) => (
-                <span class="tag">{tag}</span>
-              ))}
+              {data.tags.map((tag) => (<span class="tag">{tag}</span>))}
             </div>
           )}
         </div>
@@ -50,89 +56,130 @@ const { data } = post;
           <Content />
         </div>
       </article>
+      <!-- ===== 目录导航（右侧） ===== -->
+      {tocItems.length > 0 && (
+        <aside class="toc">
+          <div class="toc-title">目录</div>
+          <nav class="toc-list">
+            {tocItems.map((item) => (
+              <a
+                href={`#${item.slug}`}
+                class:list={{ "toc-h2": item.depth === 2, "toc-h3": item.depth === 3 }}
+              >{item.text}</a>
+            ))}
+          </nav>
+        </aside>
+      )}
     </main>
+    <BackToTop />
     <Footer />
 
+    <!-- 目录高亮脚本：滚动时标记当前阅读位置 -->
+    <script>
+      (function() {
+        var tocLinks = document.querySelectorAll(".toc-list a");
+        if (!tocLinks.length) return;
+        var headings = [];
+        tocLinks.forEach(function(link) {
+          var id = link.getAttribute("href").slice(1);
+          var el = document.getElementById(id);
+          if (el) headings.push({ el: el, link: link });
+        });
+        if (!headings.length) return;
+        function updateActive() {
+          var scrollY = window.scrollY + 120;
+          var active = headings[0];
+          for (var i = 0; i < headings.length; i++) {
+            if (headings[i].el.offsetTop <= scrollY) {
+              active = headings[i];
+            }
+          }
+          tocLinks.forEach(function(l) { l.classList.remove("active"); });
+          active.link.classList.add("active");
+        }
+        window.addEventListener("scroll", updateActive, { passive: true });
+        updateActive();
+      })();
+    </script>
+
     <style>
-      .note-page {
-        max-width: 720px;
+      /* 双栏布局：左边正文，右边目录 */
+      .note-layout {
+        display: flex;
+        gap: 2em;
+        max-width: 1100px;
         margin: 0 auto;
         padding: 2em 1.5em 4em;
+        position: relative;
       }
-      .back-link {
-        display: inline-block;
+      .note-content {
+        flex: 1;
+        max-width: 720px;
+        min-width: 0;
+      }
+      /* 目录样式 */
+      .toc {
+        width: 220px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 6em;
+        align-self: flex-start;
+        max-height: calc(100vh - 8em);
+        overflow-y: auto;
+        padding-left: 1em;
+        border-left: 1px solid rgb(var(--gray-light));
+      }
+      .toc-title {
+        font-size: 0.85em;
+        font-weight: 700;
+        color: rgb(var(--black));
+        margin-bottom: 0.75em;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .toc-list { display: flex; flex-direction: column; gap: 0.4em; }
+      .toc-list a {
         color: rgb(var(--gray));
         text-decoration: none;
-        font-size: 0.9em;
-        margin-bottom: 1.5em;
-        transition: color 0.2s;
-      }
-      .back-link:hover {
-        color: var(--accent);
-      }
-      .note-header {
-        margin-bottom: 2em;
-      }
-      .note-header h1 {
-        margin: 0 0 0.5em;
-        font-size: 1.8em;
-      }
-      .note-meta {
-        display: flex;
-        gap: 1em;
-        color: rgb(var(--gray));
-        font-size: 0.9em;
-        margin-bottom: 1em;
-        flex-wrap: wrap;
-      }
-      .meta-updated {
-        font-style: italic;
-      }
-      .note-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5em;
-      }
-      .tag {
-        display: inline-block;
-        padding: 0.3em 0.8em;
-        background: rgba(99, 102, 241, 0.08);
-        color: var(--accent);
-        border-radius: 100px;
         font-size: 0.85em;
-        font-weight: 500;
+        line-height: 1.4;
+        padding: 0.2em 0;
+        transition: color 0.2s;
+        border-left: 2px solid transparent;
+        padding-left: 0.5em;
       }
-      .prose {
-        line-height: 1.8;
-        color: rgb(var(--gray-dark));
+      .toc-list a:hover { color: var(--accent); }
+      .toc-list a.active {
+        color: var(--accent);
+        border-left-color: var(--accent);
+        font-weight: 600;
       }
-      .prose :global(h2) {
-        margin-top: 2em;
-        font-size: 1.4em;
+      /* 三级标题缩进 */
+      .toc-h3 { padding-left: 1.5em !important; font-size: 0.8em !important; }
+
+      .back-link { display: inline-block; color: rgb(var(--gray)); text-decoration: none; font-size: 0.9em; margin-bottom: 1.5em; }
+      .note-header { margin-bottom: 2em; }
+      .note-header h1 { margin: 0 0 0.5em; font-size: 1.8em; }
+      .note-meta { display: flex; gap: 1em; color: rgb(var(--gray)); font-size: 0.9em; margin-bottom: 1em; flex-wrap: wrap; }
+      .meta-updated { font-style: italic; }
+      .note-tags { display: flex; flex-wrap: wrap; gap: 0.5em; }
+      .tag {
+        display: inline-block; padding: 0.3em 0.8em;
+        background: var(--accent-light); color: var(--accent);
+        border-radius: 100px; font-size: 0.85em; font-weight: 500;
       }
-      .prose :global(h3) {
-        margin-top: 1.5em;
-      }
-      .prose :global(p) {
-        margin-bottom: 1em;
-      }
-      .prose :global(code) {
-        padding: 0.15em 0.4em;
-        background: rgb(var(--gray-light));
-        border-radius: 4px;
-        font-size: 0.9em;
-      }
-      .prose :global(pre) {
-        padding: 1.25em;
-        border-radius: 12px;
-        overflow-x: auto;
-      }
-      .prose :global(ul) {
-        padding-left: 1.25em;
-      }
-      .prose :global(li) {
-        margin-bottom: 0.4em;
-      }
+      .prose { line-height: 1.8; color: rgb(var(--gray-dark)); }
+      .prose :global(h2) { margin-top: 2em; font-size: 1.4em; }
+      .prose :global(h3) { margin-top: 1.5em; }
+      .prose :global(p) { margin-bottom: 1em; }
+      .prose :global(code) { padding: 0.15em 0.4em; background: rgb(var(--gray-light)); border-radius: 4px; font-size: 0.9em; }
+      .prose :global(pre) { padding: 1.25em; border-radius: 12px; overflow-x: auto; }
+      .prose :global(ul) { padding-left: 1.25em; }
+      .prose :global(li) { margin-bottom: 0.4em; }
+
+      /* 手机小屏幕时隐藏目录 */
+      @media (max-width: 900px) { .toc { display: none; } }
+      @media (max-width: 720px) { .note-layout { padding: 1em 1em 3em; } }
     </style>
   </body>
 </html>

@@ -1,15 +1,24 @@
-﻿---
-import { NAV_ITEMS, SITE_TITLE } from '../consts';
-import HeaderLink from './HeaderLink.astro';
+---
+// ========== 导航栏组件 ==========
+// 显示在页面顶部的导航菜单，包含搜索按钮和暗色模式切换
+
+import { NAV_ITEMS, SITE_TITLE } from "../consts";
+import HeaderLink from "./HeaderLink.astro";
+import ThemeToggle from "./ThemeToggle.astro";
+import SiteSearch from "./SiteSearch.astro";
 ---
 
 <header>
   <nav>
     <a href="/" class="site-logo">{SITE_TITLE}</a>
-    <div class="nav-links">
-      {NAV_ITEMS.map((item) => (
-        <HeaderLink href={item.href}>{item.label}</HeaderLink>
-      ))}
+    <div class="nav-right">
+      <div class="nav-links">
+        {NAV_ITEMS.map((item) => (
+          <HeaderLink href={item.href}>{item.label}</HeaderLink>
+        ))}
+      </div>
+      <SiteSearch />
+      <ThemeToggle />
     </div>
   </nav>
 </header>
@@ -19,9 +28,10 @@ import HeaderLink from './HeaderLink.astro';
     position: sticky;
     top: 0;
     z-index: 100;
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--bg-header);
     backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    border-bottom: 1px solid var(--border-light);
+    transition: background 0.3s ease;
   }
   nav {
     display: flex;
@@ -37,15 +47,10 @@ import HeaderLink from './HeaderLink.astro';
     color: rgb(var(--black));
     text-decoration: none;
     padding: 1em 0;
-    letter-spacing: -0.02em;
   }
-  .site-logo:hover {
-    color: var(--accent);
-  }
-  .nav-links {
-    display: flex;
-    gap: 0.25em;
-  }
+  .site-logo:hover { color: var(--accent); }
+  .nav-right { display: flex; align-items: center; gap: 0.25em; }
+  .nav-links { display: flex; gap: 0.25em; }
   .nav-links a {
     padding: 0.6em 1em;
     color: rgb(var(--gray));
@@ -60,21 +65,39 @@ import HeaderLink from './HeaderLink.astro';
   }
   .nav-links a.active {
     color: var(--accent);
-    background: rgba(99, 102, 241, 0.08);
+    background: var(--accent-light);
     font-weight: 600;
   }
+  .search-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.5em;
+    border-radius: 8px;
+    color: rgb(var(--gray));
+    display: flex;
+    align-items: center;
+    transition: all 0.2s;
+  }
+  .search-btn:hover {
+    color: rgb(var(--black));
+    background: rgba(var(--gray-light), 0.5);
+  }
+  /* 搜索快捷键提示 */
+  .search-btn::after {
+    content: "Ctrl+K";
+    font-size: 0.7em;
+    margin-left: 0.4em;
+    color: rgb(var(--gray));
+    opacity: 0.5;
+  }
+  @media (max-width: 720px) {
+    nav { flex-direction: column; padding: 0.5em 1em; }
+    .site-logo { padding: 0.5em 0; }
+    .nav-links a { padding: 0.5em 0.75em; font-size: 0.9em; }
+    .search-btn::after { display: none; }
+  }
   @media (max-width: 640px) {
-    nav {
-      flex-direction: column;
-      padding: 0.5em 1em;
-    }
-    .site-logo {
-      padding: 0.5em 0;
-    }
-    .nav-links a {
-      padding: 0.5em 0.75em;
-      font-size: 0.9em;
-    }
+    .nav-links a { font-size: 0.85em; padding: 0.4em 0.6em; }
   }
 </style>
-

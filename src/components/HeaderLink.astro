@@ -1,14 +1,16 @@
-﻿---
+---
+// ========== 导航链接组件 ==========
+// 用于导航栏中每个链接，自动判断是否高亮当前页面
+
 export interface Props {
-  href: string;
-  children?: string;
+  href: string; // 链接地址
 }
 
 const { href } = Astro.props;
-const isActive = Astro.url.pathname === href || (href !== '/' && Astro.url.pathname.startsWith(href));
+// 判断当前页面是否匹配这个链接：如果是首页就精确匹配，其他页面匹配开头
+const isActive = Astro.url.pathname === href || (href !== "/" && Astro.url.pathname.startsWith(href));
 ---
 
 <a href={href} class:list={{ active: isActive }}>
-  <slot />
+  <slot /><!-- 显示链接文字 -->
 </a>
-
