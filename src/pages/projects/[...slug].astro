@@ -1,0 +1,182 @@
+﻿---
+import { type CollectionEntry, getCollection, render } from "astro:content";
+import { Image } from "astro:assets";
+import BaseHead from "../../components/BaseHead.astro";
+import Footer from "../../components/Footer.astro";
+import FormattedDate from "../../components/FormattedDate.astro";
+import Header from "../../components/Header.astro";
+
+export async function getStaticPaths() {
+  const projects = await getCollection("projects");
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: project,
+  }));
+}
+
+type Props = CollectionEntry<"projects">;
+
+const project = Astro.props;
+const { Content } = await render(project);
+const { data } = project;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <BaseHead title={`${data.title} - 项目`} description={data.description} />
+  </head>
+  <body>
+    <Header />
+    <main class="project-page">
+      <article>
+        <div class="project-header">
+          <a href="/projects" class="back-link">&larr; 返回项目列表</a>
+          <h1>{data.title}</h1>
+          <div class="project-meta">
+            <span class="meta-date"><FormattedDate date={data.pubDate} /></span>
+          </div>
+          {data.techStack.length > 0 && (
+            <div class="tech-stack">
+              {data.techStack.map((tech) => (
+                <span class="tag">{tech}</span>
+              ))}
+            </div>
+          )}
+          <div class="project-links">
+            {data.githubUrl && (
+              <a href={data.githubUrl} class="btn btn-outline" target="_blank">GitHub 仓库</a>
+            )}
+            {data.demoUrl && (
+              <a href={data.demoUrl} class="btn btn-primary" target="_blank">在线演示</a>
+            )}
+          </div>
+        </div>
+        {data.heroImage && (
+          <div class="hero-image">
+            <Image src={data.heroImage} alt={data.title} />
+          </div>
+        )}
+        <div class="prose">
+          <Content />
+        </div>
+      </article>
+    </main>
+    <Footer />
+
+    <style>
+      .project-page {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 2em 1.5em 4em;
+      }
+      .back-link {
+        display: inline-block;
+        color: rgb(var(--gray));
+        text-decoration: none;
+        font-size: 0.9em;
+        margin-bottom: 1.5em;
+        transition: color 0.2s;
+      }
+      .back-link:hover {
+        color: var(--accent);
+      }
+      .project-header {
+        margin-bottom: 2em;
+      }
+      .project-header h1 {
+        margin: 0 0 0.3em;
+        font-size: 2em;
+      }
+      .project-meta {
+        color: rgb(var(--gray));
+        font-size: 0.9em;
+        margin-bottom: 1em;
+      }
+      .tech-stack {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5em;
+        margin-bottom: 1.5em;
+      }
+      .tag {
+        display: inline-block;
+        padding: 0.3em 0.8em;
+        background: rgba(99, 102, 241, 0.08);
+        color: var(--accent);
+        border-radius: 100px;
+        font-size: 0.85em;
+        font-weight: 500;
+      }
+      .project-links {
+        display: flex;
+        gap: 0.75em;
+        flex-wrap: wrap;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.6em 1.5em;
+        border-radius: 10px;
+        font-size: 0.9em;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: var(--accent-dark);
+      }
+      .btn-outline {
+        border: 2px solid rgb(var(--gray-light));
+        color: rgb(var(--black));
+      }
+      .btn-outline:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .hero-image {
+        margin-bottom: 2em;
+      }
+      .hero-image img {
+        width: 100%;
+        border-radius: 16px;
+        box-shadow: var(--box-shadow);
+      }
+      .prose {
+        line-height: 1.8;
+        color: rgb(var(--gray-dark));
+      }
+      .prose :global(h2) {
+        margin-top: 2em;
+        font-size: 1.4em;
+      }
+      .prose :global(h3) {
+        margin-top: 1.5em;
+      }
+      .prose :global(p) {
+        margin-bottom: 1em;
+      }
+      .prose :global(code) {
+        padding: 0.15em 0.4em;
+        background: rgb(var(--gray-light));
+        border-radius: 4px;
+        font-size: 0.9em;
+      }
+      .prose :global(pre) {
+        padding: 1.25em;
+        border-radius: 12px;
+        overflow-x: auto;
+      }
+      .prose :global(ul) {
+        padding-left: 1.25em;
+      }
+      .prose :global(li) {
+        margin-bottom: 0.4em;
+      }
+    </style>
+  </body>
+</html>

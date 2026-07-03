@@ -1,0 +1,141 @@
+﻿---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { SITE_TITLE } from '../consts';
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <BaseHead title="关于我 - 李志的学习空间" description={`关于 ${SITE_TITLE}`} />
+  </head>
+  <body>
+    <Header />
+    <main class="about-page">
+      <section class="about-header">
+        <div class="avatar-placeholder">李</div>
+        <h1>关于我</h1>
+        <p class="bio">
+          一名热爱学习的开发者，喜欢探索新技术，用代码解决问题。
+          这个网站记录着我的学习旅程和项目实践。
+        </p>
+      </section>
+
+      <section class="about-section">
+        <h2>技能</h2>
+        <div class="skills-grid">
+          <div class="skill-category">
+            <h3>前端</h3>
+            <div class="skill-tags">
+              <span class="tag">HTML / CSS</span>
+              <span class="tag">JavaScript</span>
+              <span class="tag">TypeScript</span>
+              <span class="tag">React</span>
+              <span class="tag">Vue</span>
+            </div>
+          </div>
+          <div class="skill-category">
+            <h3>后端</h3>
+            <div class="skill-tags">
+              <span class="tag">Python</span>
+              <span class="tag">Node.js</span>
+              <span class="tag">SQL</span>
+            </div>
+          </div>
+          <div class="skill-category">
+            <h3>工具</h3>
+            <div class="skill-tags">
+              <span class="tag">Git</span>
+              <span class="tag">VS Code</span>
+              <span class="tag">Docker</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="about-section">
+        <h2>这个网站</h2>
+        <p>
+          使用 <a href="https://astro.build">Astro</a> 构建，部署在 Vercel 上。
+          所有内容用 Markdown 编写，方便添加和更新。
+        </p>
+      </section>
+    </main>
+    <Footer />
+
+    <style>
+      .about-page {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 3em 1.5em 4em;
+      }
+      .about-header {
+        text-align: center;
+        margin-bottom: 3em;
+      }
+      .avatar-placeholder {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent), #ec4899);
+        color: #fff;
+        font-size: 2em;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1em;
+      }
+      .about-header h1 {
+        margin: 0 0 0.5em;
+      }
+      .bio {
+        color: rgb(var(--gray));
+        line-height: 1.6;
+        margin: 0;
+      }
+      .about-section {
+        margin-bottom: 2.5em;
+      }
+      .about-section h2 {
+        font-size: 1.3em;
+        margin: 0 0 1em;
+        padding-bottom: 0.5em;
+        border-bottom: 2px solid rgb(var(--gray-light));
+      }
+      .about-section p {
+        line-height: 1.7;
+        color: rgb(var(--gray-dark));
+      }
+      .about-section a {
+        color: var(--accent);
+      }
+      .skills-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25em;
+      }
+      .skill-category h3 {
+        font-size: 1em;
+        margin: 0 0 0.5em;
+        color: rgb(var(--gray));
+      }
+      .skill-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5em;
+      }
+      .tag {
+        display: inline-block;
+        padding: 0.3em 0.8em;
+        background: rgba(99, 102, 241, 0.08);
+        color: var(--accent);
+        border-radius: 100px;
+        font-size: 0.85em;
+        font-weight: 500;
+      }
+    </style>
+  </body>
+</html>
+

@@ -1,0 +1,152 @@
+﻿---
+import { getCollection } from 'astro:content';
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import Header from '../../components/Header.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import { SITE_DESCRIPTION } from '../../consts';
+
+const projects = (await getCollection('projects')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <BaseHead title="项目 - 李志的学习空间" description={SITE_DESCRIPTION} />
+  </head>
+  <body>
+    <Header />
+    <main>
+      <section class="page-header">
+        <h1>我的项目</h1>
+        <p>这里记录着我做过的项目，从想法到实现的过程</p>
+      </section>
+
+      <section class="projects-list">
+        {projects.length > 0 ? (
+          projects.map((project) => (
+            <a href={`/projects/${project.id}/`} class="project-card">
+              <div class="card-header">
+                <h2>{project.data.title}</h2>
+                <div class="card-meta">
+                  <FormattedDate date={project.data.pubDate} />
+                </div>
+              </div>
+              <p class="card-desc">{project.data.description}</p>
+              <div class="card-tech">
+                {project.data.techStack.map((tech) => (
+                  <span class="tag">{tech}</span>
+                ))}
+              </div>
+              <div class="card-links">
+                {project.data.githubUrl && <span class="link-hint">GitHub</span>}
+                {project.data.demoUrl && <span class="link-hint">在线演示</span>}
+              </div>
+            </a>
+          ))
+        ) : (
+          <div class="empty-state">
+            <p>还没有项目，马上开始吧！</p>
+          </div>
+        )}
+      </section>
+    </main>
+    <Footer />
+
+    <style>
+      .page-header {
+        text-align: center;
+        padding: 3em 1.5em 2em;
+      }
+      .page-header h1 {
+        margin: 0 0 0.5em;
+        font-size: 2.2em;
+      }
+      .page-header p {
+        color: rgb(var(--gray));
+        margin: 0;
+      }
+
+      .projects-list {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 0 1.5em 4em;
+        display: flex;
+        flex-direction: column;
+        gap: 1em;
+      }
+      .project-card {
+        display: block;
+        background: #fff;
+        border: 1px solid rgb(var(--gray-light));
+        border-radius: 16px;
+        padding: 1.75em;
+        text-decoration: none;
+        transition: all 0.25s ease;
+      }
+      .project-card:hover {
+        border-color: var(--accent);
+        box-shadow: 0 8px 30px rgba(99, 102, 241, 0.08);
+        transform: translateY(-2px);
+      }
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 0.5em;
+        gap: 1em;
+      }
+      .card-header h2 {
+        margin: 0;
+        font-size: 1.25em;
+        color: rgb(var(--black));
+      }
+      .card-meta {
+        color: rgb(var(--gray));
+        font-size: 0.85em;
+        white-space: nowrap;
+      }
+      .card-desc {
+        margin: 0 0 1em;
+        color: rgb(var(--gray));
+        line-height: 1.5;
+      }
+      .card-tech {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4em;
+        margin-bottom: 0.5em;
+      }
+      .tag {
+        display: inline-block;
+        padding: 0.2em 0.7em;
+        background: rgba(99, 102, 241, 0.08);
+        color: var(--accent);
+        border-radius: 100px;
+        font-size: 0.8em;
+        font-weight: 500;
+      }
+      .card-links {
+        display: flex;
+        gap: 1em;
+        font-size: 0.85em;
+      }
+      .link-hint {
+        color: var(--accent);
+        font-weight: 500;
+      }
+      .empty-state {
+        text-align: center;
+        padding: 4em 2em;
+        color: rgb(var(--gray));
+      }
+
+      @media (max-width: 640px) {
+        .card-header { flex-direction: column; }
+      }
+    </style>
+  </body>
+</html>
+

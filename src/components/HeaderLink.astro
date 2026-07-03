@@ -1,0 +1,14 @@
+﻿---
+export interface Props {
+  href: string;
+  children?: string;
+}
+
+const { href } = Astro.props;
+const isActive = Astro.url.pathname === href || (href !== '/' && Astro.url.pathname.startsWith(href));
+---
+
+<a href={href} class:list={{ active: isActive }}>
+  <slot />
+</a>
+

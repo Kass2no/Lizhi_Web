@@ -1,0 +1,138 @@
+﻿---
+import { type CollectionEntry, getCollection, render } from "astro:content";
+import BaseHead from "../../components/BaseHead.astro";
+import Footer from "../../components/Footer.astro";
+import FormattedDate from "../../components/FormattedDate.astro";
+import Header from "../../components/Header.astro";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("blog");
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: post,
+  }));
+}
+
+type Props = CollectionEntry<"blog">;
+
+const post = Astro.props;
+const { Content } = await render(post);
+const { data } = post;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <BaseHead title={`${data.title} - 学习笔记`} description={data.description} />
+  </head>
+  <body>
+    <Header />
+    <main class="note-page">
+      <article>
+        <div class="note-header">
+          <a href="/notes" class="back-link">&larr; 返回笔记列表</a>
+          <h1>{data.title}</h1>
+          <div class="note-meta">
+            <span class="meta-date"><FormattedDate date={data.pubDate} /></span>
+            {data.updatedDate && (
+              <span class="meta-updated">更新于 <FormattedDate date={data.updatedDate} /></span>
+            )}
+          </div>
+          {data.tags && data.tags.length > 0 && (
+            <div class="note-tags">
+              {data.tags.map((tag) => (
+                <span class="tag">{tag}</span>
+              ))}
+            </div>
+          )}
+        </div>
+        <div class="prose">
+          <Content />
+        </div>
+      </article>
+    </main>
+    <Footer />
+
+    <style>
+      .note-page {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 2em 1.5em 4em;
+      }
+      .back-link {
+        display: inline-block;
+        color: rgb(var(--gray));
+        text-decoration: none;
+        font-size: 0.9em;
+        margin-bottom: 1.5em;
+        transition: color 0.2s;
+      }
+      .back-link:hover {
+        color: var(--accent);
+      }
+      .note-header {
+        margin-bottom: 2em;
+      }
+      .note-header h1 {
+        margin: 0 0 0.5em;
+        font-size: 1.8em;
+      }
+      .note-meta {
+        display: flex;
+        gap: 1em;
+        color: rgb(var(--gray));
+        font-size: 0.9em;
+        margin-bottom: 1em;
+        flex-wrap: wrap;
+      }
+      .meta-updated {
+        font-style: italic;
+      }
+      .note-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5em;
+      }
+      .tag {
+        display: inline-block;
+        padding: 0.3em 0.8em;
+        background: rgba(99, 102, 241, 0.08);
+        color: var(--accent);
+        border-radius: 100px;
+        font-size: 0.85em;
+        font-weight: 500;
+      }
+      .prose {
+        line-height: 1.8;
+        color: rgb(var(--gray-dark));
+      }
+      .prose :global(h2) {
+        margin-top: 2em;
+        font-size: 1.4em;
+      }
+      .prose :global(h3) {
+        margin-top: 1.5em;
+      }
+      .prose :global(p) {
+        margin-bottom: 1em;
+      }
+      .prose :global(code) {
+        padding: 0.15em 0.4em;
+        background: rgb(var(--gray-light));
+        border-radius: 4px;
+        font-size: 0.9em;
+      }
+      .prose :global(pre) {
+        padding: 1.25em;
+        border-radius: 12px;
+        overflow-x: auto;
+      }
+      .prose :global(ul) {
+        padding-left: 1.25em;
+      }
+      .prose :global(li) {
+        margin-bottom: 0.4em;
+      }
+    </style>
+  </body>
+</html>

@@ -1,0 +1,63 @@
+﻿---
+const today = new Date();
+---
+
+<footer>
+  <div class="footer-inner">
+    <p class="footer-name">李志的学习空间</p>
+    <p class="footer-desc">记录成长，分享知识</p>
+    <div class="footer-links">
+      <a href="/">首页</a>
+      <a href="/projects">项目</a>
+      <a href="/notes">学习笔记</a>
+      <a href="/about">关于我</a>
+    </div>
+    <p class="footer-copy">&copy; {today.getFullYear()} 李志. All rights reserved.</p>
+  </div>
+</footer>
+
+<style>
+  footer {
+    background: rgb(var(--black));
+    color: rgb(var(--gray-light));
+    padding: 3em 1.5em;
+    margin-top: 4em;
+  }
+  .footer-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .footer-name {
+    font-size: 1.2em;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 0.3em 0;
+  }
+  .footer-desc {
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0 0 1.5em 0;
+    font-size: 0.9em;
+  }
+  .footer-links {
+    display: flex;
+    justify-content: center;
+    gap: 2em;
+    margin-bottom: 1.5em;
+  }
+  .footer-links a {
+    color: rgba(255, 255, 255, 0.6);
+    text-decoration: none;
+    font-size: 0.9em;
+    transition: color 0.2s;
+  }
+  .footer-links a:hover {
+    color: #fff;
+  }
+  .footer-copy {
+    color: rgba(255, 255, 255, 0.35);
+    font-size: 0.8em;
+    margin: 0;
+  }
+</style>
+

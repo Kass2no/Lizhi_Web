@@ -1,0 +1,80 @@
+﻿---
+import { NAV_ITEMS, SITE_TITLE } from '../consts';
+import HeaderLink from './HeaderLink.astro';
+---
+
+<header>
+  <nav>
+    <a href="/" class="site-logo">{SITE_TITLE}</a>
+    <div class="nav-links">
+      {NAV_ITEMS.map((item) => (
+        <HeaderLink href={item.href}>{item.label}</HeaderLink>
+      ))}
+    </div>
+  </nav>
+</header>
+
+<style>
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1.5em;
+  }
+  .site-logo {
+    font-size: 1.1em;
+    font-weight: 700;
+    color: rgb(var(--black));
+    text-decoration: none;
+    padding: 1em 0;
+    letter-spacing: -0.02em;
+  }
+  .site-logo:hover {
+    color: var(--accent);
+  }
+  .nav-links {
+    display: flex;
+    gap: 0.25em;
+  }
+  .nav-links a {
+    padding: 0.6em 1em;
+    color: rgb(var(--gray));
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 0.95em;
+    transition: all 0.2s ease;
+  }
+  .nav-links a:hover {
+    color: rgb(var(--black));
+    background: rgba(var(--gray-light), 0.5);
+  }
+  .nav-links a.active {
+    color: var(--accent);
+    background: rgba(99, 102, 241, 0.08);
+    font-weight: 600;
+  }
+  @media (max-width: 640px) {
+    nav {
+      flex-direction: column;
+      padding: 0.5em 1em;
+    }
+    .site-logo {
+      padding: 0.5em 0;
+    }
+    .nav-links a {
+      padding: 0.5em 0.75em;
+      font-size: 0.9em;
+    }
+  }
+</style>
+
