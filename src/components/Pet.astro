@@ -1,175 +1,348 @@
----
-// ========== 桌面小宠物组件（Nanami）==========
-// 使用你 Codex 里的 Nanami 角色素材
-// 闲时眨眼、点它跳跃、鼠标靠近挥手、久了睡觉
+﻿---
+/**
+ * 桌宠组件 - 奈奈美 (Nanami)
+ * 8种动画: idle(待机) / run-right(右跑) / run-left(左跑) / jump(跳跃)
+ *          sad(伤心) / hands-up(举手) / sleep(睡觉) / wave(挥手)
+ *
+ * 交互逻辑:
+ * - 点击/按P键 -> 跳跃（带气泡消息）
+ * - 鼠标悬停 -> 挥手（带气泡）
+ * - 拖拽移动 -> 跑步方向跟随鼠标，拖拽结束保存位置到 localStorage
+ * - 按S键 -> 伤心
+ * - 无操作12秒 -> 自动睡觉（持续5秒后自动醒来，进入睡醒循环）
+ * - 待机时随机举手（5~13秒间隔，不打断睡眠倒计时）
+ * - 所有用户交互重置睡眠倒计时
+ * - 位置通过 localStorage 持久化，重启页面后恢复
+ *
+ * 动画实现说明：
+ * 传统 CSS steps() 动画在非循环动画结束时，background-position 会从最后一帧
+ * 瞬间回弹到第0帧，导致小人看起来像"向右平移后消失，左边出现新小人"。
+ * 改用 JS 逐帧控制（setTimeout链式调用），可以精确停止在最后一帧不反弹。
+ * 切换动画时，先设置 background-image 的 inline style，再改 class，避免闪烁。
+ */
 ---
 
 <div id="pet-box" class="pet-box">
   <div id="pet-sprite" class="pet-sprite idle"></div>
-  <div id="pet-bubble" class="pet-bubble">喵~</div>
+  <div id="pet-bubble" class="pet-bubble"></div>
 </div>
 
 <script>
 (function() {
+  // 防止重复初始化（Astro 热更新可能执行多次）
+  if (window.__petInitialized) return;
+  window.__petInitialized = true;
+
+  // -------- DOM 元素引用 --------
   var box = document.getElementById("pet-box");
   var sprite = document.getElementById("pet-sprite");
-  var bubble = document.getElementById("pet-bubble");
-  if (!sprite) return;
+  var bubbleEl = document.getElementById("pet-bubble");
+  if (!box) return;
+  // 每帧宽度（所有精灵图均为 192x198px）
+  var FW = 192;
 
-  var state = "idle";
-  var sleepTimer = null;
-  var isDrag = false, ox = 0, oy = 0;
+  // -------- 预加载精灵图到浏览器缓存 --------
+  ["idle","run-right","run-left","jump","sad","hands-up","sleep","wave"].forEach(function(n) {
+    var img = new Image(); img.src = "/pet/"+n+".png";
+  });
 
-  var sx = localStorage.getItem("pet_x");
-  var sy = localStorage.getItem("pet_y");
-  if (sx) box.style.right = sx + "px";
-  if (sy) box.style.bottom = sy + "px";
+  // -------- 动画配置 --------
+  // f: 总帧数, t: 每帧间隔ms, loop: 是否循环播放
+  var animConf = {
+    idle:      { f:6, t:400, loop:true },   // 待机 6帧x400ms=2400ms 循环
+    "run-right": { f:8, t:75,  loop:true },  // 右跑 8帧x75ms=600ms 循环
+    "run-left":  { f:8, t:75,  loop:true },  // 左跑
+    jump:      { f:5, t:140, loop:false },  // 跳跃 5帧x140ms=700ms 单次
+    sad:       { f:8, t:150, loop:false },  // 伤心 8帧x150ms=1200ms 单次
+    "hands-up": { f:4, t:250, loop:false },  // 举手 4帧x250ms=1000ms 单次
+    sleep:     { f:6, t:500, loop:true },   // 睡觉 6帧x500ms=3000ms 循环
+    wave:      { f:6, t:166, loop:false }   // 挥手 ~996ms 单次
+  };
 
-  var msgs = ["喵~", "你好~"];
+  // -------- 状态变量 --------
+  var cur = "idle";            // 当前动画名
+  var dragging = false;        // 是否正在拖拽
+  var ox=0, oy=0;              // 拖拽起始时鼠标偏移
+  var sleepTimer=null;         // 入睡倒计时(12秒无操作时触发)
+  var wakeTimer=null;          // 唤醒倒计时(睡5秒后触发)
+  var rndTimer=null;           // 待机随机动作定时器
+  var animTimer=null;          // 动画总时长兜底定时器
+  var frameIdx=0;              // 当前动画帧索引
+  var frameTimer=null;         // 逐帧 setTimeout 句柄
+  var lastMsg=0;               // 上次气泡时间戳(防抖500ms)
 
-  function msg(t, d) {
-    bubble.textContent = t;
-    bubble.classList.add("show");
-    clearTimeout(bubble._t);
-    bubble._t = setTimeout(function() { bubble.classList.remove("show"); }, d || 2000);
+  // ========== 位置持久化 ==========
+
+  /** 验证位置数值是否合法(数字且在0~9999之间) */
+  function isValidPosition(val) {
+    var num = Number(val);
+    return !isNaN(num) && num >= 0 && num < 10000;
   }
 
-  function setAnim(anim) {
-    sprite.className = "pet-sprite " + anim;
-    state = anim;
+  /**
+   * 初始化宠物位置:
+   * 1. 清除拖拽遗留的 left/top 内联样式
+   * 2. 从 localStorage 恢复 right/bottom
+   * 3. 若宠物被推到屏幕外则重置到 CSS 默认
+   */
+  ;(function initPosition() {
+    box.style.left = "";
+    box.style.top = "";
+    var sx = localStorage.getItem("pet_x");
+    var sy = localStorage.getItem("pet_y");
+    if (sx !== null && isValidPosition(sx)) box.style.right = sx + "px";
+    if (sy !== null && isValidPosition(sy)) box.style.bottom = sy + "px";
+    // 下一帧检查边界
+    requestAnimationFrame(function() {
+      var r = box.getBoundingClientRect();
+      if (r.right < -200 || r.bottom < -200 || r.left > window.innerWidth+200 || r.top > window.innerHeight+200) {
+        box.style.right = ""; box.style.bottom = "";
+        localStorage.removeItem("pet_x"); localStorage.removeItem("pet_y");
+      }
+    });
+  })();
+
+  // ========== JS 逐帧动画引擎 ==========
+
+  /** 停止当前逐帧动画 */
+  function stopFrameAnim() {
+    if (frameTimer) { clearTimeout(frameTimer); frameTimer = null; }
   }
 
-  function doSleep() {
-    setAnim("sleep");
-    msg("zZZ...", 3000);
+  /**
+   * 启动逐帧动画
+   * 先用 inline style 设置精灵图（防止 class 切换瞬间闪烁）
+   * 再用 setTimeout 链逐帧推进 background-position
+   * @param {string} name - 动画名
+   * @param {function} onDone - 非循环动画结束回调
+   */
+  function startFrameAnim(name, onDone) {
+    var conf = animConf[name];
+    if (!conf) return;
+    frameIdx = 0;
+    sprite.style.backgroundImage = "url(/pet/" + name + ".png)";
+
+    function playFrame() {
+      if (!conf.loop && frameIdx >= conf.f) {
+        if (onDone) onDone();
+        return;
+      }
+      var idx = conf.loop ? (frameIdx % conf.f) : frameIdx;
+      sprite.style.backgroundPosition = (-idx * FW) + "px 0";
+      frameIdx++;
+      frameTimer = setTimeout(playFrame, conf.t);
+    }
+    playFrame();
   }
 
+  /** 切换到指定动画 */
+  function switchTo(name, timeout) {
+    if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+    stopFrameAnim();
+    cur = name;
+    sprite.className = "pet-sprite " + name;
+    var conf = animConf[name];
+    if (conf && conf.loop) {
+      // 循环动画：无限播放
+      startFrameAnim(name);
+    } else {
+      // 非循环动画：播完回到待机
+      startFrameAnim(name, function() { goIdle(); });
+      // 兜底：超过总时长还没播完也回到待机
+      if (conf && timeout == null) timeout = conf.f * conf.t + 200;
+      if (timeout) animTimer = setTimeout(function() { if (cur === name) goIdle(); }, timeout);
+    }
+  }
+
+  /** 切换到待机状态 */
+  function goIdle() {
+    if (cur === "idle") return;
+    switchTo("idle");
+  }
+
+  // ========== 睡眠与随机动作 ==========
+
+  /** 重置12秒睡眠倒计时 */
   function resetSleep() {
-    clearTimeout(sleepTimer);
-    if (state === "sleep") setAnim("idle");
-    sleepTimer = setTimeout(doSleep, 10000);
+    if (sleepTimer) { clearTimeout(sleepTimer); sleepTimer = null; }
+    if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = null; }
+    if (cur === "sleep") goIdle();
+    sleepTimer = setTimeout(function() {
+      if (cur !== "sleep") {
+        switchTo("sleep");
+        // 睡5秒后自动唤醒
+        wakeTimer = setTimeout(function() {
+          if (cur === "sleep") goIdle();
+        }, 5000);
+      }
+    }, 12000);
   }
 
-  document.addEventListener("mousemove", function(e) {
-    if (isDrag) return;
-    var r = box.getBoundingClientRect();
-    var d = Math.hypot(e.clientX - (r.left+r.width/2), e.clientY - (r.top+r.height/2));
-    if (d < 100 && state !== "sleep" && state !== "jump") {
-      setAnim("wave");
-      setTimeout(function() { if (state === "wave") setAnim("idle"); }, 1000);
+  /** 安排下一个随机举手动作（5~13秒间隔，不打断睡眠倒计时） */
+  function scheduleRnd() {
+    if (rndTimer) { clearTimeout(rndTimer); rndTimer = null; }
+    var delay = 5000 + Math.random() * 8000;
+    rndTimer = setTimeout(function() {
+      if (cur === "idle") {
+        switchTo("hands-up", 1200);
+        setTimeout(function() {
+          if (cur === "hands-up") goIdle();
+        }, 1100);
+      }
+      scheduleRnd();
+    }, delay);
+  }
+
+  // ========== 对话气泡 ==========
+
+  /** 显示气泡消息（msg: 文字, duration: 显示时长ms） */
+  function showBubble(msg, duration) {
+    var now = Date.now();
+    if (now - lastMsg < 500) return;
+    lastMsg = now;
+    bubbleEl.textContent = msg;
+    bubbleEl.classList.add("show");
+    setTimeout(function() { bubbleEl.classList.remove("show"); }, duration || 1500);
+  }
+
+  // ========== 鼠标与键盘交互 ==========
+
+  /** 点击 -> 跳跃 + 气泡 */
+  box.addEventListener("click", function(e) {
+    if (e.button !== 0 || dragging) return;
+    switchTo("jump", 1200); showBubble("Food!", 1500);
+    resetSleep(); clearTimeout(rndTimer); scheduleRnd();
+  });
+
+  /** 鼠标悬停 -> 挥手 + 气泡（仅在待机或睡觉时触发） */
+  box.addEventListener("mouseenter", function() {
+    if (!dragging && (cur === "idle" || cur === "sleep")) {
+      switchTo("wave", 1000); showBubble("Hi!", 1500); resetSleep();
     }
   });
 
-  sprite.addEventListener("click", function() {
-    if (isDrag) return;
-    setAnim("jump");
-    msg("^_^", 1000);
-    setTimeout(function() { if (state === "jump") setAnim("idle"); }, 900);
-    resetSleep();
-  });
-
-  sprite.addEventListener("mousedown", function(e) {
-    isDrag = true;
-    var r = box.getBoundingClientRect();
-    ox = e.clientX - r.left;
-    oy = e.clientY - r.top;
-    box.style.right = "auto";
-    box.style.bottom = "auto";
-    box.style.left = r.left + "px";
-    box.style.top = r.top + "px";
+  /** mousedown -> 开始拖拽，切跑步动画 */
+  box.addEventListener("mousedown", function(e) {
+    if (e.button !== 0) return;
+    dragging = true;
+    ox = e.clientX - parseFloat(box.style.left || 0);
+    oy = e.clientY - parseFloat(box.style.top || 0);
     sprite.classList.add("dragging");
+    switchTo("run-right");
     e.preventDefault();
   });
 
+  /** mousemove -> 先算方向，再更新位置 */
   document.addEventListener("mousemove", function(e) {
-    if (!isDrag) return;
-    box.style.left = (e.clientX - ox) + "px";
+    if (!dragging) return;
+    var newLeft = e.clientX - ox;
+    var prevLeft = parseFloat(box.style.left || 0);
+    // 先算方向，再更新位置，避免 dx 永远为 0
+    var dx = newLeft - prevLeft;
+    box.style.left = newLeft + "px";
     box.style.top = (e.clientY - oy) + "px";
-    localStorage.setItem("pet_x", (window.innerWidth - e.clientX + ox));
-    localStorage.setItem("pet_y", (window.innerHeight - e.clientY + oy));
+    if (dx < -2 && cur !== "run-left") switchTo("run-left");
+    else if (dx > 2 && cur !== "run-right") switchTo("run-right");
   });
 
+  /** mouseup -> 停止拖拽，保存位置到 localStorage */
   document.addEventListener("mouseup", function() {
-    if (isDrag) { isDrag = false; sprite.classList.remove("dragging"); resetSleep(); }
+    if (!dragging) return;
+    dragging = false;
+    sprite.classList.remove("dragging");
+    var r = box.getBoundingClientRect();
+    // 保存 right/bottom 距离（便于刷新时恢复）
+    localStorage.setItem("pet_x", (window.innerWidth - r.left) + "");
+    localStorage.setItem("pet_y", (window.innerHeight - r.top) + "");
+    goIdle(); resetSleep();
   });
 
+  /** keyboard: P=跳跃(食物气泡) / S=伤心(忽略输入框中的按键) */
   document.addEventListener("keydown", function(e) {
+    // 如果焦点在输入框/文本框/富文本中，不触发宠物动作，避免误触
+    var tag = e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || e.target.isContentEditable) return;
     if (e.key === "p" || e.key === "P") {
-      setAnim("happy");
-      msg("喂我!", 1500);
-      setTimeout(function() { if (state === "happy") setAnim("idle"); }, 1200);
-      resetSleep();
+      switchTo("jump", 1200); showBubble("Food!", 1500);
+      resetSleep(); clearTimeout(rndTimer); scheduleRnd();
+    }
+    if (e.key === "s" || e.key === "S") {
+      if (cur === "sad") return;  // 已伤心则不重复触发
+      switchTo("sad", 2500); showBubble("WuWu...", 2000);
+      resetSleep(); clearTimeout(rndTimer); scheduleRnd();
     }
   });
 
-  resetSleep();
+  // ========== 启动 ==========
+
+  resetSleep();    // 启动12秒睡眠倒计时
+  scheduleRnd();   // 启动随机举手倒计时
 })();
 </script>
 
 <style>
+/* 宠物容器：固定定位，初始位置在偏右下方但不过分靠边 */
 .pet-box {
-  position: fixed; right: 60px; bottom: 80px;
-  z-index: 999; cursor: pointer; user-select: none;
-  pointer-events: none;
+  transform: scale(0.8);
+  transform-origin: bottom right;
+  position: fixed;
+  right: 25%;
+  bottom: 12%;
+  z-index: 9999;
+  cursor: pointer;
+  user-select: none;
 }
-.pet-box * { pointer-events: auto; }
 
+/* 精灵图基类：默认待机图作为首次渲染 fallback，JS 启动后接管 */
 .pet-sprite {
-  width: 190px; height: 198px;
+  width: 192px;
+  height: 198px;
   background-size: auto 100%;
   background-repeat: no-repeat;
-  image-rendering: auto;
-  transition: filter 0.2s;
+  background-image: url(/pet/idle.png);
+  background-position: 0 0;
+  image-rendering: pixelated;
   filter: drop-shadow(0 4px 12px rgba(0,0,0,0.15));
+  transition: filter 0.2s;
 }
 .pet-sprite:hover { filter: drop-shadow(0 6px 20px rgba(0,0,0,0.25)); }
 .pet-sprite.dragging { filter: drop-shadow(0 8px 25px rgba(0,0,0,0.3)); }
 
-.pet-sprite.idle {
-  background-image: url(/pet/idle.png);
-  animation: anim-idle 1.6s steps(4) infinite;
-}
-@keyframes anim-idle { 100% { background-position: -760px 0; } }
+/*
+ * 以下 class 仅用于标识当前动画状态和作为 CSS fallback。
+ * 实际逐帧动画由 JS 通过 inline style 控制 background-image 和 background-position。
+ * 优先级：inline style > CSS class，因此 JS 设置的图片优先显示。
+ */
+.pet-sprite.idle       { background-image: url(/pet/idle.png); }
+.pet-sprite.run-right  { background-image: url(/pet/run-right.png); }
+.pet-sprite.run-left   { background-image: url(/pet/run-left.png); }
+.pet-sprite.jump       { background-image: url(/pet/jump.png); }
+.pet-sprite.sad        { background-image: url(/pet/sad.png); }
+.pet-sprite.hands-up   { background-image: url(/pet/hands-up.png); }
+.pet-sprite.sleep      { background-image: url(/pet/sleep.png); }
+.pet-sprite.wave       { background-image: url(/pet/wave.png); }
 
-.pet-sprite.jump {
-  background-image: url(/pet/jump.png);
-  animation: anim-jump 0.8s steps(6) forwards;
-}
-@keyframes anim-jump { 100% { background-position: -1140px 0; } }
-
-.pet-sprite.sleep {
-  background-image: url(/pet/sleep.png);
-  animation: anim-sleep 2.4s steps(4) infinite;
-}
-@keyframes anim-sleep { 100% { background-position: -760px 0; } }
-
-.pet-sprite.happy {
-  background-image: url(/pet/happy.png);
-  animation: anim-happy 1.0s steps(6) infinite;
-}
-@keyframes anim-happy { 100% { background-position: -1140px 0; } }
-
-.pet-sprite.wave {
-  background-image: url(/pet/wave.png);
-  animation: anim-wave 0.8s steps(6) infinite;
-}
-@keyframes anim-wave { 100% { background-position: -1140px 0; } }
-
+/* 对话气泡 */
 .pet-bubble {
-  position: absolute; top: -10px; left: 50%;
+  position: absolute;
+  top: -10px; left: 50%;
   transform: translateX(-40%);
   background: white; color: #333;
   padding: 3px 10px; border-radius: 10px;
   font-size: 13px; white-space: nowrap;
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
   opacity: 0; transition: opacity 0.3s;
-  pointer-events: none;
+  pointer-events: none; font-family: sans-serif;
 }
 .pet-bubble.show { opacity: 1; }
 .pet-bubble::after {
-  content: ""; position: absolute; top: 100%; left: 40%;
-  margin-left: -4px; border: 4px solid transparent; border-top-color: white;
+  content: ""; position: absolute;
+  top: 100%; left: 40%; margin-left: -4px;
+  border: 4px solid transparent; border-top-color: white;
 }
 
-@media (max-width: 720px) { .pet-box { transform: scale(0.6); right: 5px; bottom: 5px; } }
+/* 手机端适配：缩小、更靠下 */
+@media (max-width: 720px) {
+  .pet-box { transform: scale(0.6); right: 5%; bottom: 8%; }
+}
 </style>
